@@ -5,6 +5,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-11-29
+### Added
+- GitHub Pages: Open Graph and Twitter card metadata plus `docs/og.png` (the social preview), so shared
+  links to the site show a card.
+
 ## [0.2.5] - 2026-11-28
 ### Added
 - CI `smoke` job: builds the release binary and smoke-tests it (`scripts/smoke`: version, help, offline
