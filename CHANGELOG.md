@@ -5,6 +5,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-11-30
+### Added
+- Issue templates (bug report, feature request; blank issues off, security reports routed to private
+  advisories), `CODE_OF_CONDUCT.md`, and crates.io package metadata (`readme`, `keywords`, `categories`).
+
 ## [0.2.6] - 2026-11-29
 ### Added
 - GitHub Pages: Open Graph and Twitter card metadata plus `docs/og.png` (the social preview), so shared
