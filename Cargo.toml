@@ -1,11 +1,14 @@
 [package]
 name = "hinge-cli"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 description = "Command-line client for your own Hinge account, built on its reverse-engineered HTTP API."
 license = "MIT"
 repository = "https://github.com/ifthenelse/hinge-cli"
 rust-version = "1.85"
+readme = "README.md"
+keywords = ["hinge", "cli", "dating", "read-only"]
+categories = ["command-line-utilities"]
 
 [[bin]]
 name = "hinge"
