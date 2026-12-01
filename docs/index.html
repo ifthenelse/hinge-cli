@@ -54,18 +54,23 @@
     <h2>Other ways to install</h2>
     <p>With <a href="https://rustup.rs">Rust</a> installed:</p>
     <pre>cargo install --git https://github.com/ifthenelse/hinge-cli</pre>
-    <p>or clone and build it yourself (also the route for Linux or Windows on ARM, and older Linux distributions):</p>
+  </div>
+
+  <div class="card">
+    <h2>Build from source</h2>
+    <p>For platforms without a prebuilt binary (Linux or Windows on ARM, older Linux distributions). Prerequisites: <a href="https://rustup.rs">Rust</a> 1.85+, Git, and a C linker (Xcode Command Line Tools, <code>build-essential</code>, or <a href="https://visualstudio.microsoft.com/visual-cpp-build-tools/">Visual Studio Build Tools</a>).</p>
     <pre>git clone https://github.com/ifthenelse/hinge-cli.git
 cd hinge-cli
-cargo install --path .</pre>
+cargo build --release   # binary: target/release/hinge
+cargo install --path .  # optional: puts hinge on your PATH</pre>
   </div>
 
   <div class="card">
     <h2>Requirements</h2>
     <p><strong>Software</strong></p>
     <ul>
-      <li>Windows 10+, macOS 11+, or Linux with a recent glibc (binary built on Ubuntu 24.04). Windows also needs the <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vs-redistributable-packages">Visual C++ Redistributable</a> (usually already installed).</li>
-      <li>Building from source: <a href="https://rustup.rs">Rust</a> 1.85+ and a C linker (Xcode Command Line Tools, <code>build-essential</code>, or <a href="https://visualstudio.microsoft.com/visual-cpp-build-tools/">Visual Studio Build Tools</a>).</li>
+      <li>Windows 10+, macOS 11+, or Linux with a recent glibc (binary built on Ubuntu 24.04). Windows also needs the <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist">Visual C++ Redistributable</a> (usually already installed).</li>
+      <li>Building from source: see the section above.</li>
       <li><code>hinge auth capture</code>: <a href="https://mitmproxy.org">mitmproxy</a> and a phone with the Hinge app on the same Wi-Fi.</li>
       <li>Optional developer commands <code>doctor</code>/<code>inspect</code>: an <a href="https://appium.io">Appium</a> server.</li>
       <li>HTTPS access to <code>prod-api.hingeaws.net</code>.</li>
