@@ -72,7 +72,7 @@ distributions). The project is not published on crates.io.
 **Software**
 - Windows 10 or newer, macOS 11 or newer, or Linux with a recent glibc (the Linux binary is built on
   Ubuntu 24.04; on older distributions build from source).
-- Windows only: the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vs-redistributable-packages)
+- Windows only: the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
   (already present on most systems).
 - Building from source: [Rust](https://rustup.rs) 1.85 or newer, plus a C linker: Xcode Command Line
   Tools (macOS), `build-essential` (Linux) or [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Windows).
@@ -134,7 +134,7 @@ decisions: [docs/adr/](docs/adr/). Every request goes out with the user agent of
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Agents: [AGENTS.md](AGENTS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md). Agents: [AGENTS.md](AGENTS.md).
 
 ## Trademarks and affiliation
 

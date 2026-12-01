@@ -5,6 +5,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-01
+### Fixed
+- README and Pages: the Visual C++ Redistributable link returned 404; now points at the current page.
+- README links to `CODE_OF_CONDUCT.md`.
+
 ## [0.2.7] - 2026-11-30
 ### Added
 - Issue templates (bug report, feature request; blank issues off, security reports routed to private
