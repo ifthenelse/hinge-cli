@@ -51,21 +51,30 @@ notes: [Releases](https://github.com/ifthenelse/hinge-cli/releases).
 
 ### Other ways to install
 
-With [Rust](https://rustup.rs) installed (see requirements below):
+With [Rust](https://rustup.rs) installed, no clone needed (installs the latest `main`):
 
 ```sh
-cargo install --git https://github.com/ifthenelse/hinge-cli     # latest main, no clone needed
+cargo install --git https://github.com/ifthenelse/hinge-cli
 ```
+
+### Build from source
+
+Use this for platforms without a prebuilt binary (Linux or Windows on ARM, older Linux distributions).
+
+Prerequisites:
+- [Rust](https://rustup.rs) 1.85 or newer (`rustup update stable`).
+- A C linker: Xcode Command Line Tools on macOS (`xcode-select --install`), `build-essential` on Linux,
+  or [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) on Windows.
+- Git.
 
 ```sh
 git clone https://github.com/ifthenelse/hinge-cli.git
 cd hinge-cli
-cargo build --release   # binary: target/release/hinge
+cargo build --release   # binary: target/release/hinge (hinge.exe on Windows)
 cargo install --path .  # optional: puts `hinge` on your PATH
 ```
 
-Use the source routes for platforms without a prebuilt binary (Linux or Windows on ARM, older Linux
-distributions). The project is not published on crates.io.
+The project is not published on crates.io.
 
 ### Requirements
 
@@ -74,8 +83,7 @@ distributions). The project is not published on crates.io.
   Ubuntu 24.04; on older distributions build from source).
 - Windows only: the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
   (already present on most systems).
-- Building from source: [Rust](https://rustup.rs) 1.85 or newer, plus a C linker: Xcode Command Line
-  Tools (macOS), `build-essential` (Linux) or [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (Windows).
+- Building from source: see [Build from source](#build-from-source) above.
 - `hinge auth capture` only: [mitmproxy](https://mitmproxy.org) on the computer, and your phone with
   the Hinge app on the same Wi-Fi network.
 - `hinge doctor` and `hinge inspect` (optional developer commands only): an [Appium](https://appium.io) server.

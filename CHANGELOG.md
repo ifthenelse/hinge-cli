@@ -6,9 +6,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 ## [Unreleased]
 
 ## [0.2.8] - 2026-12-01
-### Fixed
+### Changed
 - README and Pages: the Visual C++ Redistributable link returned 404; now points at the current page.
 - README links to `CODE_OF_CONDUCT.md`.
+- README and Pages: a dedicated "Build from source" section, last in Installation, with prerequisites
+  (Rust 1.85+, Git, C linker per OS) before the commands and where the binary ends up.
 
 ## [0.2.7] - 2026-11-30
 ### Added
