@@ -5,6 +5,14 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-04
+### Changed
+- `release.yml` signs the macOS binaries with a Developer ID Application certificate (hardened runtime,
+  secure timestamp) and notarizes them with `notarytool` before packaging. A signing or notarization
+  failure fails the build. The Windows binary stays unsigned. Needs six repository secrets
+  (`MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_TEAM_ID`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`,
+  `APPLE_API_ISSUER_ID`).
+
 ## [0.2.10] - 2026-12-03
 ### Changed
 - README and Pages explain how to verify a download against `SHA256SUMS`.
