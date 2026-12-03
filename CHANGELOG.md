@@ -5,6 +5,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-03
+### Changed
+- Release workflow publishes a `SHA256SUMS` file with the binaries and adds a downloads table (tag-specific
+  links, checksum note, unsigned notice) to the release notes.
+
 ## [0.2.8] - 2026-12-01
 ### Changed
 - README and Pages: the Visual C++ Redistributable link returned 404; now points at the current page.

@@ -84,6 +84,24 @@ jobs:
         run: |
           awk '/^## \['"${{ needs.version.outputs.version }}"'\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md > release-notes.md
           [ -s release-notes.md ] || echo "See CHANGELOG.md." > release-notes.md
-      - run: gh release create "${{ needs.version.outputs.tag }}" dist/*.tar.gz dist/*.zip --title "${{ needs.version.outputs.tag }}" --notes-file release-notes.md --repo "$GITHUB_REPOSITORY"
+      - name: checksums
+        run: cd dist && sha256sum hinge-*.tar.gz hinge-*.zip > SHA256SUMS
+      - name: add downloads to the notes
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/${{ needs.version.outputs.tag }}"
+          {
+            echo
+            echo "### Downloads"
+            echo "| OS | File |"
+            echo "| --- | --- |"
+            echo "| Windows (x86_64) | [hinge-x86_64-pc-windows-msvc.zip]($base/hinge-x86_64-pc-windows-msvc.zip) |"
+            echo "| macOS, Apple silicon | [hinge-aarch64-apple-darwin.tar.gz]($base/hinge-aarch64-apple-darwin.tar.gz) |"
+            echo "| macOS, Intel | [hinge-x86_64-apple-darwin.tar.gz]($base/hinge-x86_64-apple-darwin.tar.gz) |"
+            echo "| Linux (x86_64) | [hinge-x86_64-unknown-linux-gnu.tar.gz]($base/hinge-x86_64-unknown-linux-gnu.tar.gz) |"
+            echo
+            echo "Verify with [SHA256SUMS]($base/SHA256SUMS). The macOS and Windows binaries are unsigned, so your OS may ask you to confirm the first run."
+            echo "Other routes (\`cargo install --git\`, build from source) and requirements: [README](https://github.com/$GITHUB_REPOSITORY#install)."
+          } >> release-notes.md
+      - run: gh release create "${{ needs.version.outputs.tag }}" dist/*.tar.gz dist/*.zip dist/SHA256SUMS --title "${{ needs.version.outputs.tag }}" --notes-file release-notes.md --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}

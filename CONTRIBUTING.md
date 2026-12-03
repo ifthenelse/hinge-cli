@@ -40,8 +40,8 @@ fake `$HOME`, so it never touches a real session or calls the live Hinge API).
 Two on-demand GitHub Actions workflows, both triggered manually (Actions tab or `gh workflow run
 <file>`) — nothing runs on every push:
 - **`release.yml`** — builds `hinge` for Linux, macOS (x86_64 + arm64) and Windows, tags
-  `v<Cargo.toml version>`, and publishes a GitHub Release with the binaries and that version's
-  `CHANGELOG.md` section as the notes. Bump `Cargo.toml`'s version first; it refuses to re-release an
+  `v<Cargo.toml version>`, and publishes a GitHub Release with the binaries, a `SHA256SUMS` file and that version's
+  `CHANGELOG.md` section (plus a downloads table) as the notes. Bump `Cargo.toml`'s version first; it refuses to re-release an
   existing tag.
 - **`pages.yml`** — publishes `docs/index.html` (the GitHub Pages site) as-is.
 
