@@ -47,7 +47,9 @@ non-goals (no bots, no bulk actions, no multi-account) live in [intent.md](inten
 
 Unpack it and put `hinge` (`hinge.exe` on Windows) somewhere on your `PATH`. The macOS and Windows
 binaries are unsigned, so your OS may ask you to confirm the first run. All versions and release
-notes: [Releases](https://github.com/ifthenelse/hinge-cli/releases).
+notes: [Releases](https://github.com/ifthenelse/hinge-cli/releases). To check a download, compare its
+hash with [SHA256SUMS](https://github.com/ifthenelse/hinge-cli/releases/latest/download/SHA256SUMS)
+(`shasum -a 256 <file>` on macOS and Linux, `Get-FileHash <file>` on Windows).
 
 ### Other ways to install
 
@@ -73,8 +75,6 @@ cd hinge-cli
 cargo build --release   # binary: target/release/hinge (hinge.exe on Windows)
 cargo install --path .  # optional: puts `hinge` on your PATH
 ```
-
-The project is not published on crates.io.
 
 ### Requirements
 

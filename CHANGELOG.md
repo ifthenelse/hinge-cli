@@ -5,6 +5,13 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-03
+### Changed
+- README and Pages explain how to verify a download against `SHA256SUMS`.
+- The project is distributed as compiled binaries only: removed the crates.io package metadata, set
+  `publish = false`, and rewrote `docs/deployment.md` around the GitHub Release workflow (it still described
+  tagging by hand and `cargo publish`).
+
 ## [0.2.9] - 2026-12-03
 ### Changed
 - Release workflow publishes a `SHA256SUMS` file with the binaries and adds a downloads table (tag-specific
