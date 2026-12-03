@@ -1,32 +1,36 @@
 # Deployment
 
-hinge-cli has no server and no hosted environment — "deployment" means publishing a versioned Rust crate/binary
-that members build or install locally. There is no staging/production split for a local CLI.
+hinge-cli has no server and no hosted environment. "Deployment" means publishing versioned, compiled binaries
+as GitHub Release assets that members download and run locally. The project is not published as a crate.
+There is no staging/production split for a local CLI.
 
 ## Environments and promotion path
 | Environment | Purpose | Promotion from | Approval |
 | --- | --- | --- | --- |
 | local (dev) | member's own machine, running against the real Hinge API with their own session | n/a | n/a |
-| source / crates.io | distributable, versioned release | `main` branch, tagged | maintainer (self-review; single-maintainer repo, see CONTRIBUTING.md) |
+| GitHub Release | compiled binaries for Windows, macOS (Apple silicon, Intel) and Linux, plus `SHA256SUMS` | `main`, tag `v<Cargo.toml version>` | maintainer (self-review; single-maintainer repo, see CONTRIBUTING.md) |
+| GitHub Pages | landing page (`docs/`) | `main` | maintainer, on demand |
 
 ## Release
-1. Bump `version` in `Cargo.toml` on `main` (the single version source) and run `cargo build` to refresh `Cargo.lock`.
-2. `cargo build --release` to produce `target/release/hinge`.
-3. `scripts/verify` must be green.
-4. `git tag vX.Y.Z && git push --follow-tags`, then `cargo publish` if releasing to crates.io (not yet automated — no publish job exists in
-   `.github/workflows/`; this is a manual step today, tracked as an open item below).
+1. Bump `version` in `Cargo.toml` (the single version source) in a PR, add a `CHANGELOG.md` entry, and merge it.
+2. `scripts/verify` must be green; CI also smoke-tests the release binary on Ubuntu, macOS and Windows.
+3. Run `gh workflow run release.yml`. It refuses to re-release an existing version, builds and smoke-tests
+   each target, creates the tag, and publishes the binaries, `SHA256SUMS` and notes.
+4. Check that every `releases/latest/download/<asset>` link returns 200 and run one downloaded binary.
+5. If `docs/` changed, run `gh workflow run pages.yml`.
 
 ## Smoke tests
-After install (`cargo install --path .`, or `cargo install hinge-cli` once published):
+`scripts/smoke [path-to-binary]` runs offline checks (version, help, auth import/logout, secret resolution).
+After installing a downloaded binary you can also run:
 - `hinge doctor` — checks Appium reachability (only relevant if `inspect` will be used).
 - `hinge auth status` — confirms a session, once imported, is accepted by Hinge's API.
 - `hinge tier` — confirms a real authenticated call round-trips correctly.
 
 ## Rollback
-There is nothing running to roll back (no server). If a published version is broken:
-- `cargo yank --version <version>` to stop new installs resolving to it.
-- Publish a patched version; members on the broken version re-run `cargo install hinge-cli --force`.
+There is nothing running to roll back (no server). If a published version is broken, fix it and release a
+patched version. Edit the broken release's notes to point to the fix; do not move its tag or replace its assets.
 
-## Open item
-No CI job publishes a release yet, and CI/tests currently run on `ubuntu-latest` only even though the
-tool targets Windows/macOS/Linux — a Windows/macOS matrix job is not yet in `.github/workflows/ci.yml`.
+## Open items
+- The macOS and Windows binaries are unsigned (documented in the README). macOS signing and notarization
+  are planned and need repository secrets.
+- No arm64 builds for Linux or Windows; those users build from source.
