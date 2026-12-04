@@ -5,6 +5,12 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-04
+### Changed
+- README, Pages and `docs/deployment.md` state that the macOS binaries (verified in v0.2.11) are signed
+  with a Developer ID certificate and notarized, and that only the Windows binary is unsigned. Added the
+  signing secrets and a verification command to the deployment doc.
+
 ## [0.2.11] - 2026-12-04
 ### Changed
 - `release.yml` signs the macOS binaries with a Developer ID Application certificate (hardened runtime,
