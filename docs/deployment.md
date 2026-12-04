@@ -31,6 +31,8 @@ There is nothing running to roll back (no server). If a published version is bro
 patched version. Edit the broken release's notes to point to the fix; do not move its tag or replace its assets.
 
 ## Open items
-- The macOS and Windows binaries are unsigned (documented in the README). macOS signing and notarization
-  are planned and need repository secrets.
+- The Windows binary is unsigned (documented in the README). The macOS binaries are signed with a Developer
+  ID Application certificate and notarized in `release.yml`, which reads six repository secrets (the
+  certificate, its password, the team ID and an App Store Connect API key; see the signing step). Check a release with `codesign -dv --verbose=2 hinge` (a bare binary cannot be
+  stapled, so Gatekeeper checks notarization online; `spctl` rejects bare CLI binaries as "not an app").
 - No arm64 builds for Linux or Windows; those users build from source.
