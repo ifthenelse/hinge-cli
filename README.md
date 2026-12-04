@@ -45,8 +45,9 @@ non-goals (no bots, no bulk actions, no multi-account) live in [intent.md](inten
 | macOS, Intel | [hinge-x86_64-apple-darwin.tar.gz](https://github.com/ifthenelse/hinge-cli/releases/latest/download/hinge-x86_64-apple-darwin.tar.gz) |
 | Linux (x86_64) | [hinge-x86_64-unknown-linux-gnu.tar.gz](https://github.com/ifthenelse/hinge-cli/releases/latest/download/hinge-x86_64-unknown-linux-gnu.tar.gz) |
 
-Unpack it and put `hinge` (`hinge.exe` on Windows) somewhere on your `PATH`. The macOS and Windows
-binaries are unsigned, so your OS may ask you to confirm the first run. All versions and release
+Unpack it and put `hinge` (`hinge.exe` on Windows) somewhere on your `PATH`. The macOS binaries are
+signed with a Developer ID certificate and notarized by Apple. The Windows binary is unsigned, so
+Windows may ask you to confirm the first run. All versions and release
 notes: [Releases](https://github.com/ifthenelse/hinge-cli/releases). To check a download, compare its
 hash with [SHA256SUMS](https://github.com/ifthenelse/hinge-cli/releases/latest/download/SHA256SUMS)
 (`shasum -a 256 <file>` on macOS and Linux, `Get-FileHash <file>` on Windows).
