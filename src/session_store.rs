@@ -1,7 +1,7 @@
 use crate::secrets::{default_runner, resolve_secret};
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -72,6 +72,45 @@ pub fn parse_session(text: &str) -> Result<Session> {
     Ok(Session { headers })
 }
 
+/// Accepts what `auth import` is given: the capture JSON, a HAR export, or a pasted `curl` command.
+/// Only the `KEEP` headers of the newest Hinge request survive; everything else in the file is dropped.
+pub fn parse_import(text: &str) -> Result<Session> {
+    let t = text.trim_start();
+    if t.starts_with("curl") {
+        let mut headers = serde_json::Map::new();
+        for part in t.split(['\'', '"']).filter(|p| p.contains(':')) {
+            if let Some((k, v)) = part.split_once(':') {
+                let k = k.trim().trim_start_matches("-H").trim();
+                if KEEP.contains(&k.to_lowercase().as_str()) {
+                    headers.insert(k.to_string(), Value::String(v.trim().to_string()));
+                }
+            }
+        }
+        return parse_session(&json!({ "headers": headers }).to_string());
+    }
+    if let Ok(raw) = serde_json::from_str::<Value>(text)
+        && let Some(entries) = raw["log"]["entries"].as_array()
+    {
+        let hit = entries.iter().rev().find_map(|e| {
+            let host_ok = e["request"]["url"]
+                .as_str()
+                .is_some_and(|u| u.contains("hinge"));
+            let hs = e["request"]["headers"].as_array()?;
+            let map: serde_json::Map<String, Value> = hs
+                .iter()
+                .filter_map(|h| Some((h["name"].as_str()?.to_string(), h["value"].clone())))
+                .collect();
+            let has_auth = map.keys().any(|k| k.eq_ignore_ascii_case("authorization"));
+            (host_ok && has_auth).then_some(map)
+        });
+        let Some(headers) = hit else {
+            bail!("No Hinge request with an authorization header found in the HAR file")
+        };
+        return parse_session(&json!({ "headers": headers }).to_string());
+    }
+    parse_session(text)
+}
+
 pub fn load_session() -> Result<Session> {
     if let Some(r) = real_env("HINGE_SESSION_REF").filter(|r| !r.is_empty()) {
         return parse_session(&resolve_secret(
@@ -125,6 +164,22 @@ mod tests {
                 .find(|(n, _)| *n == k)
                 .map(|(_, v)| v.to_string())
         }
+    }
+
+    #[test]
+    fn import_accepts_har_and_curl_and_keeps_only_allowed_headers() {
+        let har = r#"{"log":{"entries":[
+          {"request":{"url":"https://prod-api.hingeaws.net/a","headers":[{"name":"Authorization","value":"Bearer old"}]}},
+          {"request":{"url":"https://example.com/","headers":[{"name":"Authorization","value":"Bearer other"}]}},
+          {"request":{"url":"https://prod-api.hingeaws.net/b","headers":[{"name":"authorization","value":"Bearer new"},{"name":"Cookie","value":"no"},{"name":"x-device-id","value":"d"}]}}]}}"#;
+        let s = parse_import(har).unwrap();
+        assert_eq!(s.headers["authorization"], "Bearer new");
+        assert!(!s.headers.contains_key("cookie"));
+        let c = parse_import("curl 'https://prod-api.hingeaws.net/x' -H 'Authorization: Bearer c' -H 'Cookie: no' -H 'x-device-id: d'").unwrap();
+        assert_eq!(c.headers["authorization"], "Bearer c");
+        assert_eq!(c.headers["x-device-id"], "d");
+        assert!(!c.headers.contains_key("cookie"));
+        assert!(parse_import(r#"{"log":{"entries":[]}}"#).is_err());
     }
 
     #[test]

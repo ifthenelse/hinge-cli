@@ -26,7 +26,7 @@ pub async fn call(http: &reqwest::Client, base: &str, path: &str, s: &Session) -
         .await?;
     let status = res.status();
     if status.as_u16() == 401 || status.as_u16() == 403 {
-        bail!("Session expired or rejected: capture a new one and run `hinge auth import`");
+        bail!("Session expired or rejected: run `hinge auth capture` to sign in again");
     }
     if !status.is_success() {
         bail!("Hinge API {path} returned HTTP {}", status.as_u16());
