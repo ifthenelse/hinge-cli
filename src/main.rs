@@ -3,15 +3,17 @@ mod appium;
 mod capture;
 mod secrets;
 mod session_store;
+mod ui;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 use serde_json::{Value, json};
 use session_store::{
-    clear_session, load_session, parse_session, real_env, save_session, session_path,
+    Session, clear_session, load_session, parse_import, real_env, save_session, session_path,
 };
 use std::path::PathBuf;
+use ui::{Fmt, Kind};
 
 #[derive(Parser)]
 #[command(
@@ -52,7 +54,7 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum AuthCmd {
-    /// import a session captured with tools/hinge_token.py
+    /// import a session from tools/hinge_token.py, a HAR export or a pasted curl command
     Import {
         file: PathBuf,
         /// keep the source file
@@ -81,6 +83,20 @@ fn out<T: Serialize>(json: bool, data: &T, text: String) -> Result<()> {
 
 fn show(v: &Value) -> String {
     v.as_str().map_or_else(|| v.to_string(), String::from)
+}
+
+/// The call `auth status` makes: proves the saved session is accepted.
+async fn check_session() -> Result<()> {
+    check(&load_session()?).await
+}
+
+async fn check(s: &Session) -> Result<()> {
+    api::call(&api::client()?, api::BASE, "/store/v2/account", s).await?;
+    Ok(())
+}
+
+fn is_expired(e: &anyhow::Error) -> bool {
+    e.to_string().starts_with("Session expired")
 }
 
 async fn run(cli: Cli) -> Result<()> {
@@ -146,7 +162,40 @@ async fn run(cli: Cli) -> Result<()> {
             let path = session_path(&real_env, std::env::consts::OS);
             // `auth capture` already saved here; importing that file must not delete it
             let same = std::fs::canonicalize(&file).ok() == std::fs::canonicalize(&path).ok();
-            save_session(&parse_session(&std::fs::read_to_string(&file)?)?, &path)?;
+            let incoming = parse_import(&std::fs::read_to_string(&file)?)?;
+            if !same {
+                if let Err(e) = check(&incoming).await {
+                    bail!(
+                        "{}",
+                        if is_expired(&e) {
+                            "The session in this file is expired or rejected, so it was not imported. Capture a new one with `hinge auth capture`.".to_string()
+                        } else {
+                            format!(
+                                "Could not verify the session in this file ({e}); not imported."
+                            )
+                        }
+                    );
+                }
+                if let Ok(saved) = load_session() {
+                    match check(&saved).await {
+                        Ok(()) => bail!(
+                            "A working session is already saved; not importing. Run `hinge auth logout` first to replace it."
+                        ),
+                        Err(e) if is_expired(&e) => eprintln!(
+                            "{}",
+                            ui::line(
+                                Kind::Warn,
+                                "the saved session has expired, replacing it",
+                                Fmt::stderr()
+                            )
+                        ),
+                        Err(e) => bail!(
+                            "Could not check the saved session ({e}); not importing. Try again, or run `hinge auth logout` first."
+                        ),
+                    }
+                }
+            }
+            save_session(&incoming, &path)?;
             if !keep && !same {
                 std::fs::remove_file(&file)?;
             }
@@ -167,30 +216,64 @@ async fn run(cli: Cli) -> Result<()> {
         Cmd::Auth {
             cmd: AuthCmd::Status,
         } => {
-            api::call(
-                &api::client()?,
-                api::BASE,
-                "/store/v2/account",
-                &load_session()?,
+            check_session().await?;
+            out(
+                j,
+                &json!({ "ok": true }),
+                ui::line(Kind::Ok, "session OK", Fmt::stdout()),
             )
-            .await?;
-            out(j, &json!({ "ok": true }), "session OK".into())
         }
         Cmd::Auth {
             cmd: AuthCmd::Capture,
         } => {
-            let path = capture::run()?;
-            out(
-                j,
-                &json!({ "ok": true }),
-                format!("session saved to {}", path.display()),
-            )
+            let path = capture::run(j)?;
+            let f = Fmt::stdout();
+            let mut text = ui::line(
+                Kind::Ok,
+                &format!("session captured and saved to {}", path.display()),
+                f,
+            );
+            if !j {
+                // Same call as `auth status`; a failure keeps the saved file.
+                match check_session().await {
+                    Ok(()) => text.push_str(&format!(
+                        "\n{}",
+                        ui::line(Kind::Ok, "session works (checked with the account endpoint)", f)
+                    )),
+                    Err(e) => text.push_str(&format!(
+                        "\n{}\n{}",
+                        ui::line(
+                            Kind::Err,
+                            &format!("the captured session did not pass the check: {e}"),
+                            f
+                        ),
+                        ui::line(
+                            Kind::Warn,
+                            "the session file was kept; run `hinge auth status` to check it again, or capture again",
+                            f
+                        )
+                    )),
+                }
+                text.push_str(&format!("\n{}", capture::done_notes(f)));
+            }
+            out(j, &json!({ "ok": true }), text)
         }
         Cmd::Auth {
             cmd: AuthCmd::Logout,
         } => {
-            clear_session(&session_path(&real_env, std::env::consts::OS))?;
-            out(j, &json!({ "ok": true }), "session deleted".into())
+            let path = session_path(&real_env, std::env::consts::OS);
+            let had = path.exists();
+            clear_session(&path)?;
+            let f = Fmt::stdout();
+            out(
+                j,
+                &json!({ "ok": true }),
+                if had {
+                    ui::line(Kind::Ok, "signed out, saved session deleted", f)
+                } else {
+                    ui::line(Kind::Warn, "nothing to delete, you were not signed in", f)
+                },
+            )
         }
         Cmd::Inspect => {
             let d = appium::connect(&appium::config_from_env(&real_env)?).await?;
@@ -217,8 +300,14 @@ async fn run(cli: Cli) -> Result<()> {
 
 #[tokio::main]
 async fn main() {
-    if let Err(e) = run(Cli::parse()).await {
-        eprintln!("error: {e}");
+    let cli = Cli::parse();
+    let json = cli.json;
+    if let Err(e) = run(cli).await {
+        if json {
+            eprintln!("error: {e}");
+        } else {
+            eprintln!("{}", ui::line(Kind::Err, &e.to_string(), Fmt::stderr()));
+        }
         std::process::exit(1);
     }
 }

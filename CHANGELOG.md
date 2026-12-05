@@ -5,6 +5,26 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+### Added
+- `hinge auth capture` shows a spinner and a progress bar (elapsed, remaining, bar against the 5-minute
+  limit) on stderr while it waits. Only in a terminal; never with `--json`. The wait ends as soon as the
+  session is captured.
+- After a capture the session is checked with the same call as `auth status`; the result is reported and
+  a failed check keeps the saved file and says so.
+- Coloured `✔` / `✘` / `⚠` result lines for `auth capture`, `auth status` and `auth logout`, hand-written
+  ANSI, with plain `OK:` / `ERROR:` / `WARN:` when not a terminal and `NO_COLOR` honoured.
+- Ctrl+C during `auth capture` cancels cleanly (mitmproxy stopped, temp files removed, "Cancelled" message). Adds the `ctrlc` dependency.
+- `hinge auth import` also accepts a HAR export or a saved `curl` command (newest Hinge request, allow-listed headers only).
+### Changed
+- `hinge auth import` checks the new session before saving and refuses an expired or rejected one. It refuses while
+  a working session is already saved (`auth logout` first) and replaces an expired one with a notice. The expiry
+  message now says to run `hinge auth capture` again.
+- Capture instructions explain what `mitm.it` is, what trusting the certificate allows, and that the VPN
+  is off only while capturing.
+- `auth logout` says whether there was a session to delete. Errors print with the `✘` / `ERROR:` prefix
+  (text mode only; `--json` is unchanged). Capture removes its temp files on timeout and errors.
+- `docs/auth.md`: `auth capture` already saves the session; `auth import` is only for manual captures.
 ## [0.2.13] - 2026-12-05
 ### Fixed
 - `hinge auth import` deleted the saved session when given the saved session file itself (the path
