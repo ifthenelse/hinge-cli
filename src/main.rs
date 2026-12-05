@@ -144,8 +144,10 @@ async fn run(cli: Cli) -> Result<()> {
             cmd: AuthCmd::Import { file, keep },
         } => {
             let path = session_path(&real_env, std::env::consts::OS);
+            // `auth capture` already saved here; importing that file must not delete it
+            let same = std::fs::canonicalize(&file).ok() == std::fs::canonicalize(&path).ok();
             save_session(&parse_session(&std::fs::read_to_string(&file)?)?, &path)?;
-            if !keep {
+            if !keep && !same {
                 std::fs::remove_file(&file)?;
             }
             out(
@@ -154,7 +156,11 @@ async fn run(cli: Cli) -> Result<()> {
                 format!(
                     "session saved to {}{}",
                     path.display(),
-                    if keep { "" } else { "; source file deleted" }
+                    if keep || same {
+                        ""
+                    } else {
+                        "; source file deleted"
+                    }
                 ),
             )
         }
