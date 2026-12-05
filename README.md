@@ -54,6 +54,14 @@ hash with [SHA256SUMS](https://github.com/ifthenelse/hinge-cli/releases/latest/d
 
 ### Other ways to install
 
+With [Homebrew](https://brew.sh) (macOS and Linux, from the project's own [tap](https://github.com/ifthenelse/homebrew-tap)):
+
+```sh
+brew install ifthenelse/tap/hinge
+```
+
+`hinge auth capture` also needs [mitmproxy](https://mitmproxy.org) (`brew install mitmproxy`).
+
 With [Rust](https://rustup.rs) installed, no clone needed (installs the latest `main`):
 
 ```sh

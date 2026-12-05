@@ -9,6 +9,7 @@ There is no staging/production split for a local CLI.
 | --- | --- | --- | --- |
 | local (dev) | member's own machine, running against the real Hinge API with their own session | n/a | n/a |
 | GitHub Release | compiled binaries for Windows, macOS (Apple silicon, Intel) and Linux, plus `SHA256SUMS` | `main`, tag `v<Cargo.toml version>` | maintainer (self-review; single-maintainer repo, see CONTRIBUTING.md) |
+| Homebrew tap | `brew install ifthenelse/tap/hinge`, formula pinned to a release | the GitHub Release | maintainer, PR in the tap repo |
 | GitHub Pages | landing page (`docs/`) | `main` | maintainer, on demand |
 
 ## Release
@@ -16,8 +17,10 @@ There is no staging/production split for a local CLI.
 2. `scripts/verify` must be green; CI also smoke-tests the release binary on Ubuntu, macOS and Windows.
 3. Run `gh workflow run release.yml`. It refuses to re-release an existing version, builds and smoke-tests
    each target, creates the tag, and publishes the binaries, `SHA256SUMS` and notes.
-4. Check that every `releases/latest/download/<asset>` link returns 200 and run one downloaded binary.
-5. If `docs/` changed, run `gh workflow run pages.yml`.
+4. Update the Homebrew formula in [ifthenelse/homebrew-tap](https://github.com/ifthenelse/homebrew-tap)
+   (`Formula/hinge.rb`): new version, and the SHA256 values from the release's `SHA256SUMS`, in a PR there.
+5. Check that every `releases/latest/download/<asset>` link returns 200 and run one downloaded binary.
+6. If `docs/` changed, run `gh workflow run pages.yml`.
 
 ## Smoke tests
 `scripts/smoke [path-to-binary]` runs offline checks (version, help, auth import/logout, secret resolution).
