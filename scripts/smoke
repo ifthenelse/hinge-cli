@@ -21,10 +21,12 @@ err="$("$bin" auth status 2>&1)" && fail "auth status succeeded without a sessio
 echo "$err" | grep -q "Not signed in" || fail "auth status gave the wrong error: $err"
 
 printf '{"headers":{"authorization":"Bearer SMOKE","user-agent":"x"}}' > "$tmp/in.json"
-"$bin" auth import "$tmp/in.json" >/dev/null
-[ -f "$HINGE_SESSION_FILE" ] || fail "auth import did not save the session"
-[ ! -e "$tmp/in.json" ] || fail "auth import did not delete the source file"
-grep -q "user-agent" "$HINGE_SESSION_FILE" && fail "session kept the user-agent header"
+# import now checks the session with the live API first, so a fake token must be refused and nothing saved
+err="$("$bin" auth import "$tmp/in.json" 2>&1)" && fail "auth import accepted an unchecked fake session"
+echo "$err" | grep -q "not imported" || fail "auth import gave the wrong error: $err"
+[ -f "$tmp/in.json" ] || fail "a refused import deleted the source file"
+[ ! -e "$HINGE_SESSION_FILE" ] || fail "a refused import saved the session"
+printf '{"headers":{"authorization":"Bearer SMOKE"}}' > "$HINGE_SESSION_FILE"
 "$bin" auth logout >/dev/null
 [ ! -e "$HINGE_SESSION_FILE" ] || fail "auth logout left the session behind"
 
