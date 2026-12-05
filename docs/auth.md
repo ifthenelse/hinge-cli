@@ -31,7 +31,9 @@ capture; `auth import` is for this case only):**
 1. Install [mitmproxy](https://mitmproxy.org) and run `HINGE_OUT=hinge-session.json mitmdump -s tools/hinge_token.py`.
 2. On the phone: set the Wi-Fi proxy to this computer (port 8080), open `http://mitm.it`, install the profile and enable full trust under Settings → General → About → Certificate Trust Settings. Turn any VPN off.
 3. Force-quit and reopen Hinge. When `hinge-session.json` appears, stop mitmproxy.
-4. `hinge auth import hinge-session.json` (saves the session and deletes the file).
+4. `hinge auth import hinge-session.json` (saves the session and deletes the file). The file can also be a
+   HAR export from a phone proxy app or a saved `curl` command: only the allow-listed headers of the newest
+   Hinge request are kept. Delete the original capture afterwards, it holds a live token.
 5. Undo the phone changes: proxy Off, remove the mitmproxy profile, VPN back on.
 
 ## Storage

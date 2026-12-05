@@ -10,7 +10,7 @@ use clap::{Parser, Subcommand};
 use serde::Serialize;
 use serde_json::{Value, json};
 use session_store::{
-    clear_session, load_session, parse_session, real_env, save_session, session_path,
+    clear_session, load_session, parse_import, real_env, save_session, session_path,
 };
 use std::path::PathBuf;
 use ui::{Fmt, Kind};
@@ -54,7 +54,7 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum AuthCmd {
-    /// import a session captured with tools/hinge_token.py
+    /// import a session from tools/hinge_token.py, a HAR export or a pasted curl command
     Import {
         file: PathBuf,
         /// keep the source file
@@ -158,7 +158,7 @@ async fn run(cli: Cli) -> Result<()> {
             cmd: AuthCmd::Import { file, keep },
         } => {
             let path = session_path(&real_env, std::env::consts::OS);
-            save_session(&parse_session(&std::fs::read_to_string(&file)?)?, &path)?;
+            save_session(&parse_import(&std::fs::read_to_string(&file)?)?, &path)?;
             if !keep {
                 std::fs::remove_file(&file)?;
             }
