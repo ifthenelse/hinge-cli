@@ -24,6 +24,7 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
   is off only while capturing.
 - `auth logout` says whether there was a session to delete. Errors print with the `✘` / `ERROR:` prefix
   (text mode only; `--json` is unchanged). Capture removes its temp files on timeout and errors.
+- README, Pages and `docs/deployment.md`: `brew install ifthenelse/tap/hinge`, mitmproxy needed for `auth capture`, and the tap update step in the release process.
 - `docs/auth.md`: `auth capture` already saves the session; `auth import` is only for manual captures.
 ## [0.2.13] - 2026-12-05
 ### Fixed
