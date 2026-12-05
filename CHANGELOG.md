@@ -5,6 +5,11 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-05
+### Fixed
+- `hinge auth import` deleted the saved session when given the saved session file itself (the path
+  `hinge auth capture` prints), leaving you signed out. It now leaves that file alone.
+
 ## [0.2.12] - 2026-12-04
 ### Changed
 - README, Pages and `docs/deployment.md` state that the macOS binaries (verified in v0.2.11) are signed
