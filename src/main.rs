@@ -5,12 +5,12 @@ mod secrets;
 mod session_store;
 mod ui;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 use serde_json::{Value, json};
 use session_store::{
-    clear_session, load_session, parse_import, real_env, save_session, session_path,
+    Session, clear_session, load_session, parse_import, real_env, save_session, session_path,
 };
 use std::path::PathBuf;
 use ui::{Fmt, Kind};
@@ -87,14 +87,16 @@ fn show(v: &Value) -> String {
 
 /// The call `auth status` makes: proves the saved session is accepted.
 async fn check_session() -> Result<()> {
-    api::call(
-        &api::client()?,
-        api::BASE,
-        "/store/v2/account",
-        &load_session()?,
-    )
-    .await?;
+    check(&load_session()?).await
+}
+
+async fn check(s: &Session) -> Result<()> {
+    api::call(&api::client()?, api::BASE, "/store/v2/account", s).await?;
     Ok(())
+}
+
+fn is_expired(e: &anyhow::Error) -> bool {
+    e.to_string().starts_with("Session expired")
 }
 
 async fn run(cli: Cli) -> Result<()> {
@@ -158,8 +160,43 @@ async fn run(cli: Cli) -> Result<()> {
             cmd: AuthCmd::Import { file, keep },
         } => {
             let path = session_path(&real_env, std::env::consts::OS);
-            save_session(&parse_import(&std::fs::read_to_string(&file)?)?, &path)?;
-            if !keep {
+            // `auth capture` already saved here; importing that file must not delete it
+            let same = std::fs::canonicalize(&file).ok() == std::fs::canonicalize(&path).ok();
+            let incoming = parse_import(&std::fs::read_to_string(&file)?)?;
+            if !same {
+                if let Err(e) = check(&incoming).await {
+                    bail!(
+                        "{}",
+                        if is_expired(&e) {
+                            "The session in this file is expired or rejected, so it was not imported. Capture a new one with `hinge auth capture`.".to_string()
+                        } else {
+                            format!(
+                                "Could not verify the session in this file ({e}); not imported."
+                            )
+                        }
+                    );
+                }
+                if let Ok(saved) = load_session() {
+                    match check(&saved).await {
+                        Ok(()) => bail!(
+                            "A working session is already saved; not importing. Run `hinge auth logout` first to replace it."
+                        ),
+                        Err(e) if is_expired(&e) => eprintln!(
+                            "{}",
+                            ui::line(
+                                Kind::Warn,
+                                "the saved session has expired, replacing it",
+                                Fmt::stderr()
+                            )
+                        ),
+                        Err(e) => bail!(
+                            "Could not check the saved session ({e}); not importing. Try again, or run `hinge auth logout` first."
+                        ),
+                    }
+                }
+            }
+            save_session(&incoming, &path)?;
+            if !keep && !same {
                 std::fs::remove_file(&file)?;
             }
             out(
@@ -168,7 +205,11 @@ async fn run(cli: Cli) -> Result<()> {
                 format!(
                     "session saved to {}{}",
                     path.display(),
-                    if keep { "" } else { "; source file deleted" }
+                    if keep || same {
+                        ""
+                    } else {
+                        "; source file deleted"
+                    }
                 ),
             )
         }

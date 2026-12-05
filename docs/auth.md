@@ -34,6 +34,9 @@ capture; `auth import` is for this case only):**
 4. `hinge auth import hinge-session.json` (saves the session and deletes the file). The file can also be a
    HAR export from a phone proxy app or a saved `curl` command: only the allow-listed headers of the newest
    Hinge request are kept. Delete the original capture afterwards, it holds a live token.
+   `auth import` checks the new session first and refuses to save one that is expired or rejected. It also
+   refuses while a working session is already saved (run `hinge auth logout` first); an expired saved session
+   is replaced, with a notice.
 5. Undo the phone changes: proxy Off, remove the mitmproxy profile, VPN back on.
 
 ## Storage

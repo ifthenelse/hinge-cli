@@ -17,11 +17,18 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 - Ctrl+C during `auth capture` cancels cleanly (mitmproxy stopped, temp files removed, "Cancelled" message). Adds the `ctrlc` dependency.
 - `hinge auth import` also accepts a HAR export or a saved `curl` command (newest Hinge request, allow-listed headers only).
 ### Changed
+- `hinge auth import` checks the new session before saving and refuses an expired or rejected one. It refuses while
+  a working session is already saved (`auth logout` first) and replaces an expired one with a notice. The expiry
+  message now says to run `hinge auth capture` again.
 - Capture instructions explain what `mitm.it` is, what trusting the certificate allows, and that the VPN
   is off only while capturing.
 - `auth logout` says whether there was a session to delete. Errors print with the `✘` / `ERROR:` prefix
   (text mode only; `--json` is unchanged). Capture removes its temp files on timeout and errors.
 - `docs/auth.md`: `auth capture` already saves the session; `auth import` is only for manual captures.
+## [0.2.13] - 2026-12-05
+### Fixed
+- `hinge auth import` deleted the saved session when given the saved session file itself (the path
+  `hinge auth capture` prints), leaving you signed out. It now leaves that file alone.
 
 ## [0.2.12] - 2026-12-04
 ### Changed
