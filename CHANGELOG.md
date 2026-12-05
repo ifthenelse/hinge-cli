@@ -5,6 +5,22 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+### Added
+- `hinge auth capture` shows a spinner and a progress bar (elapsed, remaining, bar against the 5-minute
+  limit) on stderr while it waits. Only in a terminal; never with `--json`. The wait ends as soon as the
+  session is captured.
+- After a capture the session is checked with the same call as `auth status`; the result is reported and
+  a failed check keeps the saved file and says so.
+- Coloured `✔` / `✘` / `⚠` result lines for `auth capture`, `auth status` and `auth logout`, hand-written
+  ANSI, with plain `OK:` / `ERROR:` / `WARN:` when not a terminal and `NO_COLOR` honoured.
+### Changed
+- Capture instructions explain what `mitm.it` is, what trusting the certificate allows, and that the VPN
+  is off only while capturing.
+- `auth logout` says whether there was a session to delete. Errors print with the `✘` / `ERROR:` prefix
+  (text mode only; `--json` is unchanged). Capture removes its temp files on timeout and errors.
+- `docs/auth.md`: `auth capture` already saves the session; `auth import` is only for manual captures.
+
 ## [0.2.12] - 2026-12-04
 ### Changed
 - README, Pages and `docs/deployment.md` state that the macOS binaries (verified in v0.2.11) are signed

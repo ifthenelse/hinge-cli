@@ -3,6 +3,7 @@ mod appium;
 mod capture;
 mod secrets;
 mod session_store;
+mod ui;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -12,6 +13,7 @@ use session_store::{
     clear_session, load_session, parse_session, real_env, save_session, session_path,
 };
 use std::path::PathBuf;
+use ui::{Fmt, Kind};
 
 #[derive(Parser)]
 #[command(
@@ -81,6 +83,18 @@ fn out<T: Serialize>(json: bool, data: &T, text: String) -> Result<()> {
 
 fn show(v: &Value) -> String {
     v.as_str().map_or_else(|| v.to_string(), String::from)
+}
+
+/// The call `auth status` makes: proves the saved session is accepted.
+async fn check_session() -> Result<()> {
+    api::call(
+        &api::client()?,
+        api::BASE,
+        "/store/v2/account",
+        &load_session()?,
+    )
+    .await?;
+    Ok(())
 }
 
 async fn run(cli: Cli) -> Result<()> {
@@ -161,30 +175,64 @@ async fn run(cli: Cli) -> Result<()> {
         Cmd::Auth {
             cmd: AuthCmd::Status,
         } => {
-            api::call(
-                &api::client()?,
-                api::BASE,
-                "/store/v2/account",
-                &load_session()?,
+            check_session().await?;
+            out(
+                j,
+                &json!({ "ok": true }),
+                ui::line(Kind::Ok, "session OK", Fmt::stdout()),
             )
-            .await?;
-            out(j, &json!({ "ok": true }), "session OK".into())
         }
         Cmd::Auth {
             cmd: AuthCmd::Capture,
         } => {
-            let path = capture::run()?;
-            out(
-                j,
-                &json!({ "ok": true }),
-                format!("session saved to {}", path.display()),
-            )
+            let path = capture::run(j)?;
+            let f = Fmt::stdout();
+            let mut text = ui::line(
+                Kind::Ok,
+                &format!("session captured and saved to {}", path.display()),
+                f,
+            );
+            if !j {
+                // Same call as `auth status`; a failure keeps the saved file.
+                match check_session().await {
+                    Ok(()) => text.push_str(&format!(
+                        "\n{}",
+                        ui::line(Kind::Ok, "session works (checked with the account endpoint)", f)
+                    )),
+                    Err(e) => text.push_str(&format!(
+                        "\n{}\n{}",
+                        ui::line(
+                            Kind::Err,
+                            &format!("the captured session did not pass the check: {e}"),
+                            f
+                        ),
+                        ui::line(
+                            Kind::Warn,
+                            "the session file was kept; run `hinge auth status` to check it again, or capture again",
+                            f
+                        )
+                    )),
+                }
+                text.push_str(&format!("\n{}", capture::done_notes(f)));
+            }
+            out(j, &json!({ "ok": true }), text)
         }
         Cmd::Auth {
             cmd: AuthCmd::Logout,
         } => {
-            clear_session(&session_path(&real_env, std::env::consts::OS))?;
-            out(j, &json!({ "ok": true }), "session deleted".into())
+            let path = session_path(&real_env, std::env::consts::OS);
+            let had = path.exists();
+            clear_session(&path)?;
+            let f = Fmt::stdout();
+            out(
+                j,
+                &json!({ "ok": true }),
+                if had {
+                    ui::line(Kind::Ok, "signed out, saved session deleted", f)
+                } else {
+                    ui::line(Kind::Warn, "nothing to delete, you were not signed in", f)
+                },
+            )
         }
         Cmd::Inspect => {
             let d = appium::connect(&appium::config_from_env(&real_env)?).await?;
@@ -211,8 +259,14 @@ async fn run(cli: Cli) -> Result<()> {
 
 #[tokio::main]
 async fn main() {
-    if let Err(e) = run(Cli::parse()).await {
-        eprintln!("error: {e}");
+    let cli = Cli::parse();
+    let json = cli.json;
+    if let Err(e) = run(cli).await {
+        if json {
+            eprintln!("error: {e}");
+        } else {
+            eprintln!("{}", ui::line(Kind::Err, &e.to_string(), Fmt::stderr()));
+        }
         std::process::exit(1);
     }
 }
