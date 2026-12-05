@@ -14,6 +14,7 @@ rather than editing several version sources by hand. Format: [Keep a Changelog](
   a failed check keeps the saved file and says so.
 - Coloured `✔` / `✘` / `⚠` result lines for `auth capture`, `auth status` and `auth logout`, hand-written
   ANSI, with plain `OK:` / `ERROR:` / `WARN:` when not a terminal and `NO_COLOR` honoured.
+- Ctrl+C during `auth capture` cancels cleanly (mitmproxy stopped, temp files removed, "Cancelled" message). Adds the `ctrlc` dependency.
 ### Changed
 - Capture instructions explain what `mitm.it` is, what trusting the certificate allows, and that the VPN
   is off only while capturing.

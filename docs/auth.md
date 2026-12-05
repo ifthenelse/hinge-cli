@@ -23,9 +23,8 @@ colours off). If that check fails, the saved file is kept and the message says s
   command starts. It serves the certificate of the local mitmproxy. The phone must trust it so the proxy
   can read the Hinge app's requests; only the authorization headers are kept, nothing else is stored.
   Trusting it also lets the proxy read all the phone's HTTPS traffic until the certificate is removed.
-- **Ctrl+C:** stops the command and mitmproxy (the terminal signals both). Without a signal library the
-  two temporary files in your temp folder (`hinge_token_*.py`, `hinge_session_*.json`) may be left
-  behind; the session file only exists if a capture finished, and any leftover can be deleted.
+- **Ctrl+C:** stops the capture cleanly. It stops mitmproxy, removes the temporary files and prints
+  "Cancelled. Nothing was saved."
 
 **Manual steps (only if you capture by hand instead of `auth capture`, or need a non-interactive
 capture; `auth import` is for this case only):**

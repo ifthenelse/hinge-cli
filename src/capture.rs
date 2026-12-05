@@ -7,6 +7,8 @@ use std::io::{IsTerminal, Write};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const SCRIPT: &str = include_str!("../tools/hinge_token.py");
@@ -22,9 +24,7 @@ fn local_ip() -> Option<IpAddr> {
 }
 
 /// Kills mitmdump and removes the temp files (script, session output) on every return path.
-/// shortcut: std has no signal handling, so Ctrl+C ends this process before the guard runs. The terminal
-/// also sends it to mitmdump (same process group), so nothing keeps running, but the two temp files are
-/// left in the temp dir. Upgrade to a signal crate if that ever matters.
+/// Ctrl+C is caught in `capture` (via `ctrlc`) so this guard runs on cancel too.
 struct Proxy(Child, PathBuf, PathBuf);
 impl Drop for Proxy {
     fn drop(&mut self) {
@@ -94,9 +94,20 @@ pub fn capture(print: &dyn Fn(&str), animate: bool) -> Result<(Session, PathBuf)
     );
     print(&instructions(&ip));
 
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let flag = cancelled.clone();
+    ctrlc::set_handler(move || flag.store(true, Ordering::SeqCst))
+        .context("could not install the Ctrl+C handler")?;
+
     let start = Instant::now();
     let mut frame = 0;
     while !out.exists() {
+        if cancelled.load(Ordering::SeqCst) {
+            if animate {
+                eprint!("{}", ui::ERASE);
+            }
+            bail!("Cancelled. Nothing was saved.");
+        }
         let elapsed = start.elapsed();
         if elapsed > TIMEOUT {
             if animate {
